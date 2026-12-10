@@ -1,28 +1,11 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect } from 'react';
+
+// Set your Google Form URL here (or override via VITE_CAREERS_GOOGLE_FORM_URL in .env)
+const GOOGLE_FORM_URL = (
+  import.meta.env.VITE_CAREERS_GOOGLE_FORM_URL || 'https://forms.gle/GLLJVm1k2gapSdz97'
+).trim();
 
 export default function Careers() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    role: 'Sales & Business Development (Architects, Dealers & Projects)',
-    customRole: '',
-    experience: '1 - 3 Years',
-    location: '',
-    message: ''
-  });
-
-  const [resumeFile, setResumeFile] = useState(null);
-  const [resumeBase64, setResumeBase64] = useState('');
-  const [fileError, setFileError] = useState('');
-  const [isDragging, setIsDragging] = useState(false);
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-
-  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const observerCallback = (entries) => {
@@ -48,22 +31,13 @@ export default function Careers() {
     };
   }, []);
 
-  const jobRoles = [
-    { id: 'sales', label: 'Sales & Business Development (Architects, Dealers & Projects)' },
-    { id: 'marketing', label: 'Marketing & Brand Promotion (Field, Trade & Digital)' },
-    { id: 'qa-qc', label: 'Plant Quality Assurance & Testing (IS 710 / 303 Standards)' },
-    { id: 'plant-ops', label: 'Factory Production & Machine Operator (Press, Lathe, Calibrator)' },
-    { id: 'timber-procurement', label: 'Timber Procurement, Forestry & Supply Chain' },
-    { id: 'admin-accounts', label: 'Accounts, Billing & Office Administration' },
-    { id: 'other', label: 'Other (Please specify role below)' }
-  ];
-
-  const experienceOptions = [
-    'Fresher / Less than 1 Year',
-    '1 - 3 Years',
-    '3 - 5 Years',
-    '5 - 8 Years',
-    '8+ Years'
+  const openRoles = [
+    'Sales & Business Development',
+    'Marketing & Brand Promotion',
+    'Plant QA & Testing (IS 710 / 303)',
+    'Factory Production & Machine Ops',
+    'Timber Procurement & Supply Chain',
+    'Accounts, Billing & Admin'
   ];
 
   const principles = [
@@ -96,169 +70,6 @@ export default function Careers() {
       icon: 'nature_people'
     }
   ];
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const validateAndProcessFile = (file) => {
-    if (!file) return;
-
-    // Check size limit: 5MB
-    if (file.size > 5 * 1024 * 1024) {
-      setFileError('File size exceeds 5MB limit. Please upload a smaller PDF or Word doc.');
-      return;
-    }
-
-    const validExtensions = ['.pdf', '.doc', '.docx'];
-    const lowerName = file.name.toLowerCase();
-    const isValidExtension = validExtensions.some((ext) => lowerName.endsWith(ext));
-
-    if (!isValidExtension) {
-      setFileError('Invalid file format. Please upload a PDF, DOC, or DOCX document.');
-      return;
-    }
-
-    setFileError('');
-    setResumeFile(file);
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setResumeBase64(reader.result);
-    };
-    reader.onerror = () => {
-      setFileError('Failed to read the file. Please try again.');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    validateAndProcessFile(file);
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    validateAndProcessFile(file);
-  };
-
-  const removeSelectedFile = () => {
-    setResumeFile(null);
-    setResumeBase64('');
-    setFileError('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) {
-      setToastMessage('Please complete all required fields.');
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 4000);
-      return;
-    }
-
-    if (formData.role === 'Other (Please specify role below)' && !formData.customRole.trim()) {
-      setToastMessage('Please specify the role you are applying for.');
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 4000);
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    const effectiveRole =
-      formData.role === 'Other (Please specify role below)'
-        ? `Other: ${formData.customRole.trim()}`
-        : formData.role;
-
-    const payload = {
-      formType: 'Career Application',
-      timestamp: new Date().toISOString(),
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      role: effectiveRole,
-      experience: formData.experience,
-      location: formData.location.trim() || 'Not specified',
-      message: formData.message.trim() || 'No cover message',
-      resumeFileName: resumeFile ? resumeFile.name : 'No resume uploaded',
-      resumeFileSize: resumeFile ? `${(resumeFile.size / 1024).toFixed(1)} KB` : '0 KB',
-      resumeBase64: resumeBase64 || ''
-    };
-
-    const googleSheetsUrl = import.meta.env.VITE_GOOGLE_SHEETS_URL;
-
-    if (!googleSheetsUrl) {
-      console.warn('VITE_GOOGLE_SHEETS_URL is not defined. Simulating local application submission.');
-      setTimeout(() => {
-        setIsSubmitting(false);
-        setShowModal(true);
-        setFormData({
-          name: '',
-          email: '',
-          phone: '',
-          role: 'Sales & Business Development (Architects, Dealers & Projects)',
-          customRole: '',
-          experience: '1 - 3 Years',
-          location: '',
-          message: ''
-        });
-        removeSelectedFile();
-      }, 1400);
-      return;
-    }
-
-    try {
-      await fetch(googleSheetsUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
-        body: JSON.stringify(payload)
-      });
-
-      setIsSubmitting(false);
-      setShowModal(true);
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        role: 'Sales & Business Development (Architects, Dealers & Projects)',
-        customRole: '',
-        experience: '1 - 3 Years',
-        location: '',
-        message: ''
-      });
-      removeSelectedFile();
-    } catch (error) {
-      console.error('Error submitting application:', error);
-      setIsSubmitting(false);
-      setToastMessage('Could not submit application. Please contact us directly via email.');
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 5000);
-    }
-  };
 
   return (
     <>
@@ -445,375 +256,70 @@ export default function Careers() {
         </div>
       </section>
 
-      {/* ──────────────── MODERN CAREER APPLICATION SECTION ──────────────── */}
-      <section id="apply" className="relative py-12 sm:py-20 lg:py-28 bg-[linear-gradient(180deg,#fcf9f8_0%,#f5f9f6_120px,#f5f9f6_100%)] scroll-mt-20 overflow-hidden">
-        {/* Top smooth color fade from Philosophy section */}
+      {/* ──────────────── CLEAN CAREER APPLICATION CTA SECTION ──────────────── */}
+      <section id="apply" className="relative py-16 sm:py-24 lg:py-28 bg-[linear-gradient(180deg,#fcf9f8_0%,#f5f9f6_120px,#f5f9f6_100%)] scroll-mt-20 overflow-hidden">
         <div className="absolute inset-x-0 top-0 h-20 sm:h-32 bg-gradient-to-b from-[#fcf9f8] to-transparent pointer-events-none" />
-        <div className="max-w-[1360px] mx-auto px-3.5 sm:px-8 lg:px-12 xl:px-16">
 
-          {/* Section Header */}
-          <div className="max-w-2xl mx-auto text-center mb-6 sm:mb-10 lg:mb-14 reveal-on-scroll">
-            <span className="text-xs font-semibold tracking-[0.25em] text-[#a35a1f] uppercase block mb-2 sm:mb-3">
-              Career Opportunities
-            </span>
-            <h2 className="font-headline-lg text-2xl sm:text-4xl lg:text-5xl text-[#051e16] font-bold">
-              Join the Coorg Ply Team
-            </h2>
-            <p className="text-[#4a544e] text-xs sm:text-base mt-2 sm:mt-3 leading-relaxed">
-              We are constantly scouting for driven minds across sales, marketing, timber engineering, factory operations, and administration. Fill out the application below to connect with us.
+        <div className="max-w-3xl mx-auto px-4 sm:px-8 text-center relative z-10 reveal-on-scroll">
+          <span className="text-xs font-semibold tracking-[0.25em] text-[#a35a1f] uppercase block mb-3">
+            Career Opportunities
+          </span>
+          <h2 className="font-headline-lg text-3xl sm:text-4xl lg:text-5xl text-[#051e16] font-bold tracking-tight">
+            Join the Coorg Ply Team
+          </h2>
+          <p className="text-[#4a544e] text-sm sm:text-base mt-3.5 max-w-xl mx-auto leading-relaxed">
+            We are looking for driven talent across sales, marketing, timber quality assurance, plant operations, and administration.
+          </p>
+
+          {/* Minimal Open Roles Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-7 mb-9">
+            {openRoles.map((role) => (
+              <span
+                key={role}
+                className="px-3.5 py-1.5 rounded-full bg-white/80 border border-[#d8e3dc] text-xs font-medium text-[#2c4237] shadow-[0_2px_8px_rgba(5,30,22,0.03)]"
+              >
+                {role}
+              </span>
+            ))}
+          </div>
+
+          {/* Small Clean Apply Button -> Redirects directly to Google Form */}
+          <div className="flex flex-col items-center gap-3">
+            <a
+              href={GOOGLE_FORM_URL || 'mailto:coorgplyindustries@gmail.com?subject=Career%20Application%20-%20Coorg%20Ply%20Industries'}
+              target={GOOGLE_FORM_URL ? '_blank' : undefined}
+              rel={GOOGLE_FORM_URL ? 'noopener noreferrer' : undefined}
+              className="inline-flex items-center justify-center gap-2.5 bg-[#051e16] hover:bg-[#153a2e] text-white font-semibold px-7 py-3.5 rounded-xl text-sm transition-all duration-200 shadow-sm hover:shadow-md active:scale-95 group"
+            >
+              <span>Apply Now</span>
+              <span className="material-symbols-outlined text-base transition-transform group-hover:translate-x-0.5">
+                arrow_outward
+              </span>
+            </a>
+            <p className="text-[11px] sm:text-xs text-[#5a645e]">
+              {GOOGLE_FORM_URL
+                ? 'Opens our official Google Form application in a new tab.'
+                : 'Google Form URL not linked yet — paste your link to enable direct redirect.'}
             </p>
           </div>
 
-          {/* Centered Modern Application Form */}
-          <div className="max-w-3xl mx-auto bg-white p-4 sm:p-8 lg:p-12 rounded-2xl sm:rounded-3xl border border-[#d8e3dc] shadow-lg sm:shadow-xl relative reveal-on-scroll">
-
-            <div className="mb-5 sm:mb-8">
-              <span className="text-[10px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-[#a35a1f] block mb-1 sm:mb-2">
-                Application Form
-              </span>
-              <h3 className="font-headline-md text-xl sm:text-2xl lg:text-3xl font-bold text-[#051e16]">
-                Submit Your Candidacy
-              </h3>
-              <p className="font-body-md text-xs sm:text-sm text-[#5a645e] mt-1 leading-relaxed">
-                Fill in your details below and upload your resume. Don't see your specific role? Select <strong>"Other"</strong> to submit your discipline.
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-6">
-
-              {/* Name & Email Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
-                <div className="flex flex-col">
-                  <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center gap-1">
-                    <span>Full Name</span>
-                    <span className="text-[#a35a1f] font-bold">*</span>
-                  </label>
-                  <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm">
-                    <input
-                      type="text"
-                      name="name"
-                      required
-                      value={formData.name}
-                      onChange={handleInputChange}
-                      placeholder="e.g. Ramesh Kumar"
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center gap-1">
-                    <span>Email Address</span>
-                    <span className="text-[#a35a1f] font-bold">*</span>
-                  </label>
-                  <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm">
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      placeholder="name@email.com"
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Phone & Current Location Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
-                <div className="flex flex-col">
-                  <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center gap-1">
-                    <span>Contact Number</span>
-                    <span className="text-[#a35a1f] font-bold">*</span>
-                  </label>
-                  <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm">
-                    <input
-                      type="tel"
-                      name="phone"
-                      required
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      placeholder="+91 98765 43210"
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold block">
-                    <span>Current City / Location</span>
-                  </label>
-                  <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm">
-                    <input
-                      type="text"
-                      name="location"
-                      value={formData.location}
-                      onChange={handleInputChange}
-                      placeholder="e.g. Virajpet, Bangalore, Mysore"
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Role of Interest & Experience Level */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
-                <div className="flex flex-col">
-                  <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center gap-1">
-                    <span>Role Interested In</span>
-                    <span className="text-[#a35a1f] font-bold">*</span>
-                  </label>
-                  <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm relative">
-                    <select
-                      name="role"
-                      value={formData.role}
-                      onChange={handleInputChange}
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md cursor-pointer pr-7 appearance-none truncate"
-                    >
-                      {jobRoles.map((role) => (
-                        <option key={role.id} value={role.label} className="text-[#051e16] py-1">
-                          {role.label}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="material-symbols-outlined text-[#051e16]/50 text-base absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      unfold_more
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center gap-1">
-                    <span>Relevant Experience</span>
-                    <span className="text-[#a35a1f] font-bold">*</span>
-                  </label>
-                  <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm relative">
-                    <select
-                      name="experience"
-                      value={formData.experience}
-                      onChange={handleInputChange}
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md cursor-pointer pr-7 appearance-none truncate"
-                    >
-                      {experienceOptions.map((exp, idx) => (
-                        <option key={idx} value={exp} className="text-[#051e16] py-1">
-                          {exp}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="material-symbols-outlined text-[#051e16]/50 text-base absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      unfold_more
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* CONDITIONAL TEXT ENTRY FOR "OTHER" ROLE */}
-              {formData.role === 'Other (Please specify role below)' && (
-                <div className="p-3.5 sm:p-4 bg-[#fbf6ee] border border-[#f5b335]/50 rounded-xl sm:rounded-2xl animate-fade-in">
-                  <label className="font-label-md text-[#8e4c17] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center gap-1">
-                    <span className="material-symbols-outlined text-sm text-[#8e4c17]">edit_note</span>
-                    <span>Specify Your Target Role or Expertise</span>
-                    <span className="text-[#a35a1f] font-bold">*</span>
-                  </label>
-                  <div className="border border-[#e7a323] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm">
-                    <input
-                      type="text"
-                      name="customRole"
-                      required
-                      value={formData.customRole}
-                      onChange={handleInputChange}
-                      placeholder="e.g. Senior Timber Grader, Maintenance Tech..."
-                      className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md"
-                    />
-                  </div>
-                  <p className="text-[10px] sm:text-[11px] text-[#8e4c17]/80 mt-1 sm:mt-1.5">
-                    Tell us the exact position or skills you bring so we can direct your resume to the right team.
-                  </p>
-                </div>
-              )}
-
-              {/* RESUME UPLOAD SECTION */}
-              <div className="flex flex-col">
-                <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex flex-wrap items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-sm text-[#a35a1f]">upload_file</span>
-                    <span>Upload Resume / CV</span>
-                  </span>
-                  <span className="text-[10px] sm:text-xs font-normal text-[#5a645e] tracking-normal">
-                    PDF, DOC, DOCX (Max 5MB)
-                  </span>
-                </label>
-
-                {/* Hidden native input */}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-
-                {!resumeFile ? (
-                  <div
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl sm:rounded-2xl p-4 sm:p-7 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center ${isDragging
-                      ? 'border-[#051e16] bg-[#eaf1ec]'
-                      : 'border-[#c2c8c3] bg-[#fafcfb] hover:border-[#051e16]/60 hover:bg-[#f4f8f5]'
-                      }`}
-                  >
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#eaf1ec] flex items-center justify-center text-[#051e16] mb-2 sm:mb-3">
-                      <span className="material-symbols-outlined text-xl sm:text-2xl">cloud_upload</span>
-                    </div>
-                    <p className="text-xs sm:text-sm font-semibold text-[#051e16]">
-                      <span className="sm:hidden">Tap to choose resume</span>
-                      <span className="hidden sm:inline">Click to browse or drag and drop your resume</span>
-                    </p>
-                    <p className="text-[11px] sm:text-xs text-[#5a645e] mt-0.5 sm:mt-1">
-                      Accepted formats: PDF or Microsoft Word (.pdf, .doc, .docx)
-                    </p>
-                  </div>
-                ) : (
-                  <div className="border border-[#b1cdc0] bg-[#eef7f2] rounded-xl sm:rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 sm:gap-4">
-                    <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-hidden">
-                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-[#051e16] text-[#cde9db] flex items-center justify-center shrink-0">
-                        <span className="material-symbols-outlined text-lg sm:text-xl">description</span>
-                      </div>
-                      <div className="overflow-hidden">
-                        <p className="text-xs sm:text-sm font-bold text-[#051e16] truncate">
-                          {resumeFile.name}
-                        </p>
-                        <p className="text-[11px] sm:text-xs text-[#486355]">
-                          {(resumeFile.size / 1024).toFixed(1)} KB • Ready to submit
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold text-[#051e16] hover:bg-white rounded-lg transition-colors border border-transparent hover:border-[#b1cdc0]"
-                      >
-                        Change
-                      </button>
-                      <button
-                        type="button"
-                        onClick={removeSelectedFile}
-                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center justify-center transition-colors"
-                        title="Remove file"
-                      >
-                        <span className="material-symbols-outlined text-base">delete</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {fileError && (
-                  <p className="text-xs text-rose-700 font-medium mt-1.5 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-sm">error</span>
-                    <span>{fileError}</span>
-                  </p>
-                )}
-              </div>
-
-              {/* Brief Message / Cover Note */}
-              <div className="flex flex-col">
-                <label className="font-label-md text-[#051e16] text-[10px] sm:text-[11px] uppercase tracking-wider mb-1.5 sm:mb-2 font-bold flex items-center justify-between">
-                  <span>Brief Introduction or Notes (Optional)</span>
-                </label>
-                <div className="border border-[#c2c8c3] rounded-xl bg-white px-3.5 sm:px-4 py-2 sm:py-2.5 focus-within:border-[#051e16] focus-within:ring-2 focus-within:ring-[#051e16]/10 transition-all shadow-sm">
-                  <textarea
-                    name="message"
-                    rows={2}
-                    value={formData.message}
-                    onChange={handleInputChange}
-                    placeholder="Share a short note about your past achievements, notice period, or what drives you..."
-                    className="w-full bg-transparent border-none outline-none text-sm text-[#051e16] font-body-md resize-none"
-                  />
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-1 sm:pt-2">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`w-full py-3.5 sm:py-4 rounded-xl font-label-lg text-xs sm:text-sm uppercase tracking-wider font-bold transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2.5 ${isSubmitting
-                    ? 'bg-[#c2c8c3] text-[#5a645e] cursor-not-allowed'
-                    : 'bg-[#051e16] hover:bg-[#153a2e] text-white hover:shadow-lg'
-                    }`}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Submitting Application...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Submit Application</span>
-                      <span className="material-symbols-outlined text-base">arrow_forward</span>
-                    </>
-                  )}
-                </button>
-                <p className="text-[10px] sm:text-[11px] text-center text-[#5a645e] mt-2.5 sm:mt-3">
-                  Your data and resume remain confidential and are strictly used for recruitment evaluation at Coorg Ply Industries.
-                </p>
-              </div>
-            </form>
-
-            {/* Direct HR Connect Footer Bar */}
-            <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-[#eef2ee] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 text-[11px] sm:text-xs text-[#5a645e]">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#a35a1f] text-base shrink-0">mail</span>
-                <span className="truncate">Direct HR Email: <a href="mailto:coorgplyindustries@gmail.com" className="font-semibold text-[#051e16] hover:underline">coorgplyindustries@gmail.com</a></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#a35a1f] text-base shrink-0">call</span>
-                <span>HR Phone: <strong className="text-[#051e16] whitespace-nowrap">+91 9353927123 / +91 9448057309</strong></span>
-              </div>
-            </div>
-
+          {/* Minimal HR Direct Contact Line */}
+          <div className="mt-10 pt-6 border-t border-[#d8e3dc]/70 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-8 text-xs text-[#5a645e]">
+            <a
+              href="mailto:coorgplyindustries@gmail.com"
+              className="inline-flex items-center gap-1.5 hover:text-[#051e16] transition-colors"
+            >
+              <span className="material-symbols-outlined text-[#a35a1f] text-base">mail</span>
+              <span className="font-medium text-[#051e16]">coorgplyindustries@gmail.com</span>
+            </a>
+            <span className="hidden sm:inline text-[#c2c8c3]">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[#a35a1f] text-base">call</span>
+              <span className="font-medium text-[#051e16]">+91 9353927123 / +91 9448057309</span>
+            </span>
           </div>
         </div>
       </section>
-
-      {/* ──────────────── SUCCESS MODAL ──────────────── */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity duration-300">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border border-[#d8e3dc] transform scale-100 transition-transform duration-300 animate-fade-in">
-            <div className="w-16 h-16 bg-[#eaf1ec] rounded-full flex items-center justify-center mx-auto mb-6 text-[#051e16]">
-              <span className="material-symbols-outlined text-4xl text-[#0e5c3c]">check_circle</span>
-            </div>
-
-            <h3 className="font-headline-md text-2xl text-[#051e16] font-bold mb-3">
-              Application Received!
-            </h3>
-            <p className="font-body-md text-sm text-[#4a544e] mb-6 leading-relaxed">
-              Thank you for applying to Coorg Ply Industries. Our recruitment team has safely received your details and resume. We will evaluate your profile and contact you soon.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setShowModal(false)}
-              className="w-full py-3.5 bg-[#051e16] hover:bg-[#153a2e] text-white rounded-xl font-label-lg text-xs uppercase tracking-widest font-bold transition-all shadow-md active:scale-98"
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ──────────────── TOAST NOTIFICATION ──────────────── */}
-      {showToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#051e16] text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 border border-white/10 animate-fade-in">
-          <span className="material-symbols-outlined text-[#f5b335]">info</span>
-          <p className="text-xs font-medium text-white/95">{toastMessage}</p>
-        </div>
-      )}
     </>
   );
 }
