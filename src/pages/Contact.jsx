@@ -1,13 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  REQUIREMENT_OPTIONS,
+  createMathChallenge,
+  validateInquirySubmission,
+} from '../utils/inquiryProtection';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    plyType: 'Select Requirement',
+    plyType: '',
     message: ''
   });
+  const [honeypot, setHoneypot] = useState('');
+  const [mathChallenge, setMathChallenge] = useState(() => createMathChallenge());
+  const [mathAnswer, setMathAnswer] = useState('');
+  const [formError, setFormError] = useState('');
+  const formStartedAt = useRef(Date.now());
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -58,7 +68,25 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.message.trim()) {
+    setFormError('');
+
+    const check = validateInquirySubmission({
+      formData,
+      honeypot,
+      startedAt: formStartedAt.current,
+      mathChallenge,
+      mathAnswer,
+    });
+
+    if (!check.ok) {
+      if (check.silentDrop) {
+        setShowModal(true);
+        setFormData({ name: '', email: '', phone: '', plyType: '', message: '' });
+        setHoneypot('');
+        setMathAnswer('');
+        return;
+      }
+      setFormError(check.error);
       return;
     }
 
@@ -67,28 +95,30 @@ export default function Contact() {
 
     const googleSheetsUrl = import.meta.env.VITE_GOOGLE_SHEETS_URL;
 
+    const resetAfterSuccess = () => {
+      setIsSubmitting(false);
+      setIsSuccess(true);
+      setShowModal(true);
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        plyType: '',
+        message: ''
+      });
+      setHoneypot('');
+      setMathAnswer('');
+      setMathChallenge(createMathChallenge());
+      formStartedAt.current = Date.now();
+      setTimeout(() => {
+        setIsSuccess(false);
+      }, 4000);
+    };
+
     if (!googleSheetsUrl) {
       // Fallback to simulated server submission in development / when not configured
       console.warn("VITE_GOOGLE_SHEETS_URL is not defined. Simulating local form submission.");
-      setTimeout(() => {
-        setIsSubmitting(false);
-        setIsSuccess(true);
-        setShowModal(true);
-
-        // Reset form fields
-        setFormData({
-          name: '',
-          email: '',
-          phone: '',
-          plyType: 'Select Requirement',
-          message: ''
-        });
-
-        // Clear success state after timeout
-        setTimeout(() => {
-          setIsSuccess(false);
-        }, 4000);
-      }, 1500);
+      setTimeout(resetAfterSuccess, 1500);
       return;
     }
 
@@ -100,28 +130,16 @@ export default function Contact() {
         headers: {
           'Content-Type': 'text/plain;charset=utf-8'
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          plyType: formData.plyType,
+          message: formData.message.trim(),
+        })
       });
 
-      // Fetch in 'no-cors' mode resolves successfully if the request is sent.
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      setShowModal(true);
-
-      // Reset form fields
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        plyType: 'Select Requirement',
-        message: ''
-      });
-
-      // Clear success state after timeout
-      setTimeout(() => {
-        setIsSuccess(false);
-      }, 4000);
-
+      resetAfterSuccess();
     } catch (error) {
       console.error('Error submitting form:', error);
       setIsSubmitting(false);
@@ -284,13 +302,13 @@ export default function Contact() {
                         name="plyType"
                         value={formData.plyType}
                         onChange={handleInputChange}
+                        required
                         className="w-full bg-transparent border-none outline-none py-1.5 text-sm text-on-surface font-body-md cursor-pointer"
                       >
-                        <option>Plywood Grades</option>
-                        <option>Decorative Veneers</option>
-                        <option>Blockboards & Doors</option>
-                        <option>Custom Contract Order</option>
-                        <option>General Inquiry</option>
+                        <option value="" disabled>Select Requirement</option>
+                        {REQUIREMENT_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -312,6 +330,46 @@ export default function Contact() {
                     ></textarea>
                   </div>
                 </div>
+
+                {/* Hidden anti-spam honeypot field */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="contact-company-website">Company Website</label>
+                  <input
+                    id="contact-company-website"
+                    type="text"
+                    name="companyWebsite"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
+                {/* Lightweight human verification check */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-outline-variant/40 bg-surface-container-low/50 px-4 py-3">
+                  <label htmlFor="contact-math-check" className="font-label-md text-primary text-[11px] uppercase tracking-wider font-bold">
+                    Quick Verification: What is {mathChallenge.a} + {mathChallenge.b}?
+                  </label>
+                  <input
+                    id="contact-math-check"
+                    type="number"
+                    inputMode="numeric"
+                    required
+                    value={mathAnswer}
+                    onChange={(e) => {
+                      setMathAnswer(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    placeholder="Answer"
+                    className="w-full sm:w-28 rounded-lg border border-outline-variant/50 bg-white px-3 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
+                  />
+                </div>
+
+                {formError && (
+                  <p className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5">
+                    {formError}
+                  </p>
+                )}
 
                 <div className="pt-2">
                   <button

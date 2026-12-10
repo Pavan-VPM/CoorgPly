@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
+import SeoManager from './components/SeoManager';
 import Home from './pages/Home';
 import Story from './pages/Story';
 import Products from './pages/Products';
@@ -22,6 +23,7 @@ export default function App() {
 
   return (
     <div className="flex flex-col min-h-screen relative bg-surface text-on-surface">
+      <SeoManager />
       {/* Decorative grain overlay */}
       <div className="grain-overlay" />
       

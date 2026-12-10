@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Replace YOUR_DOMAIN with your live domain (e.g. https://coorgply.com)
+Sitemap: https://https://www.coorgply.com//sitemap.xml

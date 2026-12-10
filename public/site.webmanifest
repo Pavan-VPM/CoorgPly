@@ -1,0 +1,21 @@
+{
+  "name": "Coorg Ply Industries",
+  "short_name": "Coorg Ply",
+  "description": "ISO 9001:2015 certified calibrated plywood, IS:710 BWP marine panels, decorative veneers, block boards, and flush doors.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcf9f8",
+  "theme_color": "#051e16",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
