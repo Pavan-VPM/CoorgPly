@@ -271,8 +271,8 @@ export default function Careers() {
             We are looking for driven talent across sales, marketing, timber quality assurance, plant operations, and administration.
           </p>
 
-          {/* Minimal Open Roles Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-7 mb-9">
+          {/* Minimal Open Roles Pills (hidden on mobile) */}
+          <div className="hidden sm:flex flex-wrap items-center justify-center gap-2 mt-7 mb-9">
             {openRoles.map((role) => (
               <span
                 key={role}
@@ -284,7 +284,7 @@ export default function Careers() {
           </div>
 
           {/* Small Clean Apply Button -> Redirects directly to Google Form */}
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-3 mt-7 sm:mt-0">
             <a
               href={GOOGLE_FORM_URL || 'mailto:coorgplyindustries@gmail.com?subject=Career%20Application%20-%20Coorg%20Ply%20Industries'}
               target={GOOGLE_FORM_URL ? '_blank' : undefined}
